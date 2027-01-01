@@ -1,0 +1,14 @@
+package com.vantiq.a2ui.incident
+
+// Opens a new incident, rotating through the assets and their plausible fault types, and returns its id.
+PRIVATE stateless PROCEDURE IncidentAgent.simulateNext(): String
+
+var scenarios = [
+    {assetId: "T-12", faultType: "overtemperature"},
+    {assetId: "B-7", faultType: "breaker-trip"},
+    {assetId: "P-3", faultType: "oil-pressure-low"},
+    {assetId: "T-12", faultType: "oil-pressure-low"}
+]
+var existing = SELECT * FROM com.vantiq.a2ui.incident.Incident
+var scenario = scenarios[existing.size() % scenarios.size()]
+return IncidentAgent.simulateAnomaly(scenario.assetId, scenario.faultType)

@@ -1,0 +1,48 @@
+{
+  "name": "com.vantiq.a2ui.incident.Reading",
+  "role": "standard",
+  "naturalKey": [],
+  "properties": {
+    "assetId": {
+      "type": "String",
+      "required": true,
+      "multi": false,
+      "unique": false
+    },
+    "metric": {
+      "type": "String",
+      "required": true,
+      "multi": false,
+      "unique": false
+    },
+    "value": {
+      "type": "Real",
+      "required": true,
+      "multi": false,
+      "unique": false
+    },
+    "unit": {
+      "type": "String",
+      "required": false,
+      "multi": false,
+      "unique": false
+    },
+    "at": {
+      "type": "DateTime",
+      "required": true,
+      "multi": false,
+      "unique": false
+    }
+  },
+  "indexes": [
+    {
+      "keys": [
+        "assetId",
+        "at"
+      ],
+      "options": {
+        "unique": false
+      }
+    }
+  ]
+}

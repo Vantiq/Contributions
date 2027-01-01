@@ -1,0 +1,44 @@
+package com.vantiq.a2ui.incident
+
+// Everything the operator (and the surface composer) needs to know about one incident. Returns null when the
+// incident does not exist.
+PRIVATE stateless PROCEDURE IncidentAgent.gatherContext(id String Required): Object
+
+var incident = SELECT ONE * FROM com.vantiq.a2ui.incident.Incident WHERE incidentId == id
+var context = null
+if (incident != null) {
+    var asset = SELECT ONE * FROM com.vantiq.a2ui.incident.Asset WHERE assetId == incident.assetId
+    var readings = SELECT metric, value, unit, at FROM com.vantiq.a2ui.incident.Reading WITH limit = 8
+        WHERE assetId == incident.assetId ORDER BY at DESC
+    var maintenance = SELECT performedAt, summary FROM com.vantiq.a2ui.incident.MaintenanceRecord WITH limit = 3
+        WHERE assetId == incident.assetId ORDER BY performedAt DESC
+    var similar = SELECT incidentId, detectedAt, summary, resolution FROM com.vantiq.a2ui.incident.Incident
+        WITH limit = 2 WHERE faultType == incident.faultType AND status == "resolved" ORDER BY detectedAt DESC
+    var crews = SELECT crewId, name, distanceKm, skills FROM com.vantiq.a2ui.incident.Crew
+        WHERE shift == "day" ORDER BY distanceKm ASC
+
+    // Remediation options the agent considers viable for this fault type, recommended one first
+    var options = []
+    if (incident.faultType == "overtemperature") {
+        options = [
+            {value: "reduce-load", label: "Reduce load by 20% and keep monitoring", recommended: true},
+            {value: "switch-cooling", label: "Switch to backup cooling", recommended: false},
+            {value: "dispatch-inspection", label: "Dispatch a crew for inspection", recommended: false}
+        ]
+    } else if (incident.faultType == "oil-pressure-low") {
+        options = [
+            {value: "dispatch-inspection", label: "Dispatch a crew for inspection", recommended: true},
+            {value: "isolate", label: "Isolate the asset and reroute", recommended: false},
+            {value: "monitor", label: "Monitor for 30 minutes", recommended: false}
+        ]
+    } else {
+        options = [
+            {value: "reclose", label: "Attempt a remote reclose", recommended: true},
+            {value: "isolate", label: "Keep open and dispatch a crew to locate the fault", recommended: false},
+            {value: "monitor", label: "Hold and monitor", recommended: false}
+        ]
+    }
+    context = {incident: incident, asset: asset, readings: readings, maintenance: maintenance,
+               similarIncidents: similar, crewsOnShift: crews, options: options, recommended: options[0].value}
+}
+return context

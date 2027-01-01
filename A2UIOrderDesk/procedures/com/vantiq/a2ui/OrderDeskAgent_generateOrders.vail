@@ -1,0 +1,26 @@
+package com.vantiq.a2ui
+
+// Adds `count` new pending orders with fresh ids so the desk has more to approve. The data is synthetic but
+// varied: customers rotate through a fixed list and totals are derived from the order number.
+PRIVATE stateless PROCEDURE OrderDeskAgent.generateOrders(count Integer Required): Integer
+
+var customers = ["Acme Tooling", "Blue Harbor Cafe", "Northwind Labs", "Pine Street Books", "Harbor Freight Lines"]
+var catalog = [{sku: "DRILL-12", price: 129.20}, {sku: "BIT-SET", price: 60.00}, {sku: "FILTER-100", price: 21.50},
+               {sku: "SCOPE-X", price: 1240.00}, {sku: "CABLE-3M", price: 14.75}, {sku: "VALVE-2", price: 88.00}]
+var existing = SELECT * FROM com.vantiq.a2ui.Order
+var next = 1001 + existing.size()
+for (i in range(0, count)) {
+    var number = next + i
+    var lines = []
+    var lineCount = 1 + (number % 3)
+    var total = 0.0
+    for (j in range(0, lineCount)) {
+        var item = catalog[(number + j * 2) % catalog.size()]
+        var qty = 1 + ((number + j) % 4)
+        lines.push({sku: item.sku, qty: qty, price: item.price})
+        total = total + qty * item.price
+    }
+    INSERT com.vantiq.a2ui.Order({orderId: "ORD-" + number, customer: customers[number % customers.size()],
+                                  lines: lines, total: total, status: "pending"})
+}
+return count

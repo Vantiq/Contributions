@@ -1,0 +1,24 @@
+package com.vantiq.a2ui.incident
+
+// Shows the hub with a notice and waits for the operator. Returns what the next turn should do: a target
+// incident to triage, a notice to show again, or finished. A plain text reply (a client without A2UI) closes.
+PRIVATE stateless PROCEDURE IncidentAgent.offerHub(notice String Required): Object
+
+var reply = io.vantiq.ai.A2UI.requestAction(IncidentAgent.noticeSurface(notice))
+var choice = typeOf(reply) == "String" ? "close" : reply.name
+io.vantiq.ai.A2UI.sendMessages([io.vantiq.ai.A2UI.deleteSurface("notice")])
+var next = {target: null, notice: null, finished: false}
+if (choice == "next") {
+    var nextOpen = SELECT ONE incidentId FROM com.vantiq.a2ui.incident.Incident WITH limit = 1
+        WHERE status == "open" ORDER BY detectedAt ASC
+    if (nextOpen == null) {
+        next.notice = "No incidents are open."
+    } else {
+        next.target = nextOpen.incidentId
+    }
+} else if (choice == "simulate") {
+    next.target = IncidentAgent.simulateNext()
+} else {
+    next.finished = true
+}
+return next

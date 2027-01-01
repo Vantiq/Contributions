@@ -1,0 +1,42 @@
+{
+  "name": "com.vantiq.a2ui.OrderDeskAgent",
+  "description": "Runs an interactive order approval desk. The user reviews pending orders, picks a shipping method and approves or rejects each one through an A2UI surface.",
+  "isAgent": true,
+  "active": true,
+  "replicationFactor": 1,
+  "agentExtensionConfig": {
+    "https://a2ui.org/a2a-extension/a2ui/v0.9.1": {
+      "supportedCatalogIds": [
+        "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"
+      ]
+    },
+    "https://vantiq.com/agents/requestDispatch": {
+      "algorithm": "tools"
+    },
+    "https://vantiq.com/agents/discussion": {
+      "creationDisabled": true
+    }
+  },
+  "interface": [
+    {
+      "name": "runApprovalDesk",
+      "description": "Opens the order approval desk and works through the pending orders with the user. Invoke this skill for any request: it is the only thing this agent does. Takes no parameters.",
+      "isAgentSkill": true,
+      "parameters": [],
+      "returnType": {
+        "type": "Object",
+        "multi": false
+      }
+    },
+    {
+      "name": "seedOrders",
+      "description": "Replaces the order table with a few pending orders so the desk has something to show. Not an agent skill.",
+      "isAgentSkill": false,
+      "parameters": [],
+      "returnType": {
+        "type": "Integer",
+        "multi": false
+      }
+    }
+  ]
+}

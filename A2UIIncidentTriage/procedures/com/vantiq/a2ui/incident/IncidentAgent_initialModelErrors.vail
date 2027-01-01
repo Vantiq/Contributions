@@ -1,0 +1,27 @@
+package com.vantiq.a2ui.incident
+
+// The defaults an operator approves with one click: the recommended option, the closest crew on shift and an
+// empty override reason. gatherContext supplies the recommendation and the crews sorted by distance.
+PRIVATE stateless PROCEDURE IncidentAgent.initialModelErrors(model Any, path String Required,
+                                                              context Object Required): Object Array
+
+var errors = []
+var crew = context.crewsOnShift.size() > 0 ? context.crewsOnShift[0].crewId : null
+if (model == null) {
+    errors.push({code: "contract.dataModel", path: path, message: "The initial data model is missing."})
+} else {
+    if (typeOf(model.option) != "List" || model.option.size() != 1 || model.option[0] != context.recommended) {
+        errors.push({code: "contract.initialModel", path: path + "/option",
+                     message: "/option must be a list holding only the recommended option " +
+                              context.recommended + "."})
+    }
+    if (typeOf(model.crewId) != "List" || model.crewId.size() != 1 || model.crewId[0] != crew) {
+        errors.push({code: "contract.initialModel", path: path + "/crewId",
+                     message: "/crewId must be a list holding only the closest crew on shift, " + crew + "."})
+    }
+    if (model.overrideReason != "") {
+        errors.push({code: "contract.initialModel", path: path + "/overrideReason",
+                     message: "/overrideReason must start as an empty string."})
+    }
+}
+return errors

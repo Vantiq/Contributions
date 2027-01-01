@@ -1,0 +1,23 @@
+package com.vantiq.a2ui
+
+// The desk surface's data model: a status message and one entry per pending order with the strings the
+// surface displays. The shipping method is a list because the ChoicePicker binds a list of selected values.
+PRIVATE stateless PROCEDURE OrderDeskAgent.deskModel(message String): Object
+
+var orders = []
+for (order in OrderDeskAgent.pendingOrders()) {
+    var lineSummary = ""
+    for (line in order.lines) {
+        if (lineSummary != "") {
+            lineSummary = lineSummary + ", "
+        }
+        lineSummary = lineSummary + line.qty + " x " + line.sku
+    }
+    orders.push({
+        orderId: order.orderId,
+        summary: order.orderId + "  " + order.customer + "  $" + order.total,
+        lineSummary: lineSummary,
+        shippingMethod: [order.shippingMethod == null ? "ground" : order.shippingMethod]
+    })
+}
+return {message: message, orders: orders, pendingCount: orders.size()}

@@ -1,0 +1,109 @@
+package com.vantiq.a2ui.incident
+
+// The surface contract the structural validator cannot know about: createSurface first, then exactly one
+// updateDataModel replacing the whole model with the agent's defaults, then updateComponents; the surface id;
+// a root component; approve and escalate buttons whose context binds the paths the agent reads. A2UI allows any
+// number of updateDataModel messages; this agent requires one so the defaults are in one place. Everything the
+// agent relies on is checked here, so a surface that passes is one it can act on.
+PRIVATE stateless PROCEDURE IncidentAgent.contractErrors(surfaceId String Required, messages Object Array Required,
+                                                          context Object Required): Object Array
+
+var errors = []
+var dataModelAt = -1
+var extraDataModels = 0
+var componentsAt = -1
+var sawRoot = false
+var eventNames = []
+var contextOk = true
+
+var index = 0
+for (message in messages) {
+    var at = "/" + index
+    if (message.createSurface != null) {
+        if (index != 0) {
+            errors.push({code: "contract.order", path: at, message: "createSurface must be the first message."})
+        }
+        if (message.createSurface.surfaceId != surfaceId) {
+            errors.push({code: "contract.surfaceId", path: at + "/createSurface/surfaceId",
+                         message: "The surface id must be " + surfaceId + "."})
+        }
+    }
+    // The first updateDataModel is the initial model; later ones are counted and reported once below
+    if (message.updateDataModel != null && dataModelAt >= 0) {
+        extraDataModels = extraDataModels + 1
+    } else if (message.updateDataModel != null) {
+        dataModelAt = index
+        if (message.updateDataModel.surfaceId != surfaceId) {
+            errors.push({code: "contract.surfaceId", path: at + "/updateDataModel/surfaceId",
+                         message: "The surface id must be " + surfaceId + "."})
+        }
+        var path = message.updateDataModel.path
+        if (path != null && path != "/" && path != "") {
+            errors.push({code: "contract.dataModel", path: at + "/updateDataModel/path",
+                         message: "The initial data model must replace the whole model (path \"/\")."})
+        }
+        var modelErrors = IncidentAgent.initialModelErrors(message.updateDataModel.value,
+                                                            at + "/updateDataModel/value", context)
+        for (error in modelErrors) {
+            errors.push(error)
+        }
+    }
+    if (message.updateComponents != null) {
+        if (componentsAt < 0) {
+            componentsAt = index
+        }
+        if (message.updateComponents.surfaceId != surfaceId) {
+            errors.push({code: "contract.surfaceId", path: at + "/updateComponents/surfaceId",
+                         message: "The surface id must be " + surfaceId + "."})
+        }
+        // The decision buttons must bind the three paths the agent reads from the action
+        for (comp in message.updateComponents.components) {
+            if (comp.id == "root") {
+                sawRoot = true
+            }
+            if (comp.component == "Button" && comp.action != null && comp.action.event != null) {
+                var evt = comp.action.event
+                eventNames.push(evt.name)
+                if (evt.name == "approve" || evt.name == "escalate") {
+                    var ctx = evt.context
+                    if (ctx == null || ctx.option == null || ctx.crewId == null || ctx.overrideReason == null) {
+                        contextOk = false
+                    }
+                }
+            }
+        }
+    }
+    index = index + 1
+}
+
+// Checks over the whole list
+if (messages.size() == 0 || messages[0].createSurface == null) {
+    errors.push({code: "contract.order", path: "/0", message: "The first message must be createSurface."})
+}
+if (dataModelAt < 0) {
+    errors.push({code: "contract.dataModel", path: "",
+                 message: "One updateDataModel message with the initial values is required."})
+} else if (extraDataModels > 0) {
+    errors.push({code: "contract.dataModel", path: "",
+                 message: "Send exactly one updateDataModel message, the whole initial model at path \"/\"."})
+}
+if (componentsAt < 0) {
+    errors.push({code: "contract.components", path: "", message: "An updateComponents message is required."})
+} else if (dataModelAt >= 0 && componentsAt < dataModelAt) {
+    errors.push({code: "contract.order", path: "/" + componentsAt,
+                 message: "updateDataModel must come before updateComponents."})
+}
+if (!sawRoot) {
+    errors.push({code: "contract.root", path: "", message: "One component must have the id root."})
+}
+if (!eventNames.contains("approve") || !eventNames.contains("escalate")) {
+    errors.push({code: "contract.buttons", path: "",
+                 message: "Buttons with action event names approve and escalate are required; found " +
+                          eventNames + "."})
+}
+if (!contextOk) {
+    errors.push({code: "contract.context", path: "",
+                 message: "The approve and escalate actions must carry context option, crewId and overrideReason " +
+                          "as {path} bindings."})
+}
+return errors

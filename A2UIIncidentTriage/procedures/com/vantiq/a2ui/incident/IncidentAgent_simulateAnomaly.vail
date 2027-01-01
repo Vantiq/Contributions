@@ -1,0 +1,39 @@
+package com.vantiq.a2ui.incident
+
+// Injects a burst of readings that match the fault type and opens a new incident for the asset.
+stateless PROCEDURE IncidentAgent.simulateAnomaly(assetId String Required, faultType String Required): String
+
+var existing = SELECT * FROM com.vantiq.a2ui.incident.Incident
+var incidentId = "INC-" + (1001 + existing.size())
+var detectedAt = now()
+var summary = ""
+var readings = []
+if (faultType == "overtemperature") {
+    summary = "Top oil temperature climbed from 78 C to 97 C in 25 minutes; ambient 36 C; load 92% of rating."
+    readings = [
+        {metric: "topOilTemp", value: 78.0, unit: "C"}, {metric: "topOilTemp", value: 84.0, unit: "C"},
+        {metric: "topOilTemp", value: 90.0, unit: "C"}, {metric: "topOilTemp", value: 97.0, unit: "C"},
+        {metric: "load", value: 92.0, unit: "%"}, {metric: "ambientTemp", value: 36.0, unit: "C"}
+    ]
+} else if (faultType == "oil-pressure-low") {
+    summary = "Oil pressure fell from 2.1 bar to 1.3 bar over 10 minutes; no corresponding temperature change."
+    readings = [
+        {metric: "oilPressure", value: 2.1, unit: "bar"}, {metric: "oilPressure", value: 1.7, unit: "bar"},
+        {metric: "oilPressure", value: 1.3, unit: "bar"}, {metric: "topOilTemp", value: 71.0, unit: "C"}
+    ]
+} else {
+    faultType = "breaker-trip"
+    summary = "Breaker tripped on overcurrent (1850 A); fault not located; 1,200 customers affected."
+    readings = [
+        {metric: "current", value: 640.0, unit: "A"}, {metric: "current", value: 1850.0, unit: "A"},
+        {metric: "breakerState", value: 0.0, unit: "open=0"}
+    ]
+}
+for (reading in readings) {
+    reading.assetId = assetId
+    reading.at = detectedAt
+    INSERT com.vantiq.a2ui.incident.Reading(reading)
+}
+INSERT com.vantiq.a2ui.incident.Incident({incidentId: incidentId, assetId: assetId, faultType: faultType,
+    detectedAt: detectedAt, summary: summary, status: "open"})
+return incidentId

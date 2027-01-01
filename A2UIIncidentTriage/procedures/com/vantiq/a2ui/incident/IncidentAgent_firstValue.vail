@@ -1,0 +1,15 @@
+package com.vantiq.a2ui.incident
+
+// A ChoicePicker binds a list of selected values, while a client may send one value. Returns the first value
+// of a list, the value itself otherwise, or the fallback when there is nothing.
+PRIVATE stateless PROCEDURE IncidentAgent.firstValue(value Any, fallback Any): Any
+
+var result = fallback
+if (typeOf(value) == "List") {
+    if (value.size() > 0) {
+        result = value[0]
+    }
+} else if (value != null) {
+    result = value
+}
+return result

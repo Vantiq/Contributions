@@ -1,0 +1,50 @@
+package com.vantiq.a2ui
+
+// Builds the A2UI messages that create the approval desk surface: the surface itself, its component tree
+// (fixed for the life of the surface) and the initial data model.
+PRIVATE stateless PROCEDURE OrderDeskAgent.buildDesk(surfaceId String Required, message String): Object Array
+
+var components = [
+    {id: "root", component: "Column", children: ["title", "message", "orders", "deskActions"]},
+    {id: "title", component: "Text", text: "Order Approval Desk", variant: "h3"},
+    {id: "message", component: "Text", text: {path: "/message"}, variant: "caption"},
+
+    // One card per pending order, stamped from the template below
+    {id: "orders", component: "List", children: {path: "/orders", componentId: "orderCard"}},
+    {id: "orderCard", component: "Card", child: "orderBody"},
+    {id: "orderBody", component: "Column", children: ["orderSummary", "orderLines", "orderShipping", "orderActions"]},
+    {id: "orderSummary", component: "Text", text: {path: "summary"}, variant: "h5"},
+    {id: "orderLines", component: "Text", text: {path: "lineSummary"}},
+    {id: "orderShipping", component: "ChoicePicker", label: "Shipping method", variant: "mutuallyExclusive",
+        displayStyle: "chips", value: {path: "shippingMethod"},
+        options: [
+            {label: "Ground", value: "ground"},
+            {label: "Two day", value: "two-day"},
+            {label: "Overnight", value: "overnight"}
+        ]},
+    {id: "orderActions", component: "Row", children: ["approveButton", "rejectButton"]},
+    {id: "approveButton", component: "Button", variant: "primary", child: "approveLabel",
+        action: {event: {name: "approve",
+                         context: {orderId: {path: "orderId"}, shippingMethod: {path: "shippingMethod"}}}}},
+    {id: "approveLabel", component: "Text", text: "Approve"},
+    {id: "rejectButton", component: "Button", child: "rejectLabel",
+        action: {event: {name: "reject",
+                         context: {orderId: {path: "orderId"}, shippingMethod: {path: "shippingMethod"}}}}},
+    {id: "rejectLabel", component: "Text", text: "Reject"},
+
+    // Desk level controls: get more work, start over, or finish
+    {id: "deskActions", component: "Row", children: ["moreButton", "resetButton", "doneButton"]},
+    {id: "moreButton", component: "Button", child: "moreLabel", action: {event: {name: "more"}}},
+    {id: "moreLabel", component: "Text", text: "Add 3 orders"},
+    {id: "resetButton", component: "Button", child: "resetLabel", action: {event: {name: "reset"}}},
+    {id: "resetLabel", component: "Text", text: "Reset desk"},
+    {id: "doneButton", component: "Button", variant: "borderless", child: "doneLabel",
+        action: {event: {name: "done"}}},
+    {id: "doneLabel", component: "Text", text: "Finished"}
+]
+
+return [
+    io.vantiq.ai.A2UI.createSurface(surfaceId),
+    io.vantiq.ai.A2UI.updateComponents(surfaceId, components),
+    io.vantiq.ai.A2UI.updateDataModel(surfaceId, "/", OrderDeskAgent.deskModel(message))
+]

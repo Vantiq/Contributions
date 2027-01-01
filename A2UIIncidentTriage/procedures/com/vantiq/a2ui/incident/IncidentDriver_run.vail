@@ -1,0 +1,90 @@
+package com.vantiq.a2ui.incident
+
+// Drives a triage the way an A2UI client would, without a browser: opens the triage for the newest open
+// incident, inspects the composed surface, approves with the recommended option and the first crew, closes the
+// confirmation, and returns a trace.
+stateless PROCEDURE IncidentDriver.run(): Object
+
+var a2ui = "https://a2ui.org/a2a-extension/a2ui/v0.9.1"
+var agentName = "com.vantiq.a2ui.incident.IncidentAgent"
+var stamp = "2026-11-19T00:00:00Z"
+var trace = {}
+
+var openIncident = SELECT ONE * FROM com.vantiq.a2ui.incident.Incident WITH limit = 1
+    WHERE status == "open" ORDER BY detectedAt DESC
+if (openIncident == null) {
+    // A return does not end a VAIL procedure, so the rest of the body is skipped explicitly
+    trace.error = "No open incident; run IncidentAgent.seedPlant or simulateAnomaly first"
+} else {
+    trace.incidentId = openIncident.incidentId
+
+    // Open the triage and inspect the composed surface
+    var message = io.vantiq.a2a.Message.build(
+        parts: [io.vantiq.a2a.Part.buildText("Triage incident " + openIncident.incidentId)],
+        metadata: {agentSkillId: "triageIncident"},
+        extensions: [a2ui])
+    var task = io.vantiq.ai.A2A.sendMessage(agentName, message)
+    trace.openState = task.getStateValue()
+    trace.openMimeType = task.status.message.parts[0].metadata.mimeType
+    var uiMessages = IncidentDriver.surfaceOf(task)
+    trace.messageKinds = []
+    trace.componentTypes = []
+    trace.actionNames = []
+    for (uiMessage in uiMessages) {
+        if (uiMessage.createSurface != null) {
+            trace.messageKinds.push("createSurface")
+            trace.surfaceId = uiMessage.createSurface.surfaceId
+        }
+        if (uiMessage.updateDataModel != null) {
+            trace.messageKinds.push("updateDataModel")
+            trace.initialModel = uiMessage.updateDataModel.value
+        }
+        if (uiMessage.updateComponents != null) {
+            trace.messageKinds.push("updateComponents")
+            for (comp in uiMessage.updateComponents.components) {
+                trace.componentTypes.push(comp.component)
+                if (comp.action != null && comp.action.event != null) {
+                    trace.actionNames.push(comp.action.event.name)
+                }
+            }
+        }
+    }
+    trace.validation = io.vantiq.ai.A2UI.validate(uiMessages, "agent")
+
+    // Approve with the recommended option and the first crew, as the surface's defaults would
+    var model = trace.initialModel
+    var approve = {version: "v0.9", action: {name: "approve", surfaceId: trace.surfaceId, sourceComponentId: "approve",
+        timestamp: stamp, context: {option: model.option, crewId: model.crewId, overrideReason: ""}}}
+    task = io.vantiq.ai.A2A.sendMessage(agentName, IncidentDriver.reply(task, approve, a2ui))
+    trace.approveState = task.getStateValue()
+    trace.resultMessageKinds = []
+    var resultMessages = IncidentDriver.surfaceOf(task)
+    for (uiMessage in resultMessages) {
+        if (uiMessage.deleteSurface != null) {
+            trace.resultMessageKinds.push("deleteSurface " + uiMessage.deleteSurface.surfaceId)
+        }
+        if (uiMessage.createSurface != null) {
+            trace.resultMessageKinds.push("createSurface " + uiMessage.createSurface.surfaceId)
+        }
+        if (uiMessage.updateComponents != null) {
+            trace.resultMessageKinds.push("updateComponents " + uiMessage.updateComponents.surfaceId)
+        }
+    }
+    trace.incidentAfterApprove = SELECT ONE incidentId, status, decision FROM com.vantiq.a2ui.incident.Incident
+        WHERE incidentId == trace.incidentId
+
+    // Close the confirmation; the agent then offers the hub (next / simulate / close)
+    var closeResult = {version: "v0.9", action: {name: "close", surfaceId: "result", sourceComponentId: "closeButton",
+        timestamp: stamp, context: {}}}
+    task = io.vantiq.ai.A2A.sendMessage(agentName, IncidentDriver.reply(task, closeResult, a2ui))
+    trace.hubState = task.getStateValue()
+    var hub = IncidentDriver.surfaceOf(task)
+    trace.hubSurfaceId = hub[0].createSurface.surfaceId
+
+    // Close the hub to end the session
+    var closeHub = {version: "v0.9", action: {name: "close", surfaceId: "notice", sourceComponentId: "closeButton",
+        timestamp: stamp, context: {}}}
+    task = io.vantiq.ai.A2A.sendMessage(agentName, IncidentDriver.reply(task, closeHub, a2ui))
+    trace.doneState = task.getStateValue()
+}
+return trace

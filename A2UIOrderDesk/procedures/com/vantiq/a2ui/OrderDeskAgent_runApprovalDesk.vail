@@ -1,0 +1,45 @@
+package com.vantiq.a2ui
+
+// Opens the order approval desk and works through the pending orders with the user. Invoke this skill for any
+// request: it is the only thing this agent does. Takes no parameters.
+stateless PROCEDURE OrderDeskAgent.runApprovalDesk(): Object
+
+var surfaceId = "desk"
+var decisions = []
+var finished = false
+var messages = OrderDeskAgent.buildDesk(surfaceId, "Review the pending orders.")
+
+// Each turn sends the pending UI (the whole surface the first time, data updates after that) and waits for the
+// user's action. A client that does not render A2UI receives the same data part and may answer with the text
+// "done". The turn count is bounded so a client that never finishes cannot hold the task open forever.
+for (turn in range(0, 100) until finished) {
+    var reply = io.vantiq.ai.A2UI.requestAction(messages)
+    var name = typeOf(reply) == "String" ? reply : reply.name
+
+    if (name == "done") {
+        finished = true
+    } else if (name == "more") {
+        var added = OrderDeskAgent.generateOrders(3)
+        messages = OrderDeskAgent.buildData(surfaceId, "Added " + added + " orders.")
+    } else if (name == "reset") {
+        var seeded = OrderDeskAgent.seedOrders()
+        decisions = []
+        messages = OrderDeskAgent.buildData(surfaceId, "Desk reset with " + seeded + " orders.")
+    } else if (name == "approve" || name == "reject") {
+        var id = reply.context.orderId
+        var method = OrderDeskAgent.firstValue(reply.context.shippingMethod, "ground")
+        var status = name == "approve" ? "approved" : "rejected"
+        UPDATE com.vantiq.a2ui.Order(status: status, shippingMethod: method, decidedBy: reply.sourceComponentId)
+            WHERE orderId == id
+        decisions.push({orderId: id, status: status, shippingMethod: method})
+        messages = OrderDeskAgent.buildData(surfaceId, "Order " + id + " " + status + ".")
+    } else if (typeOf(reply) == "String") {
+        messages = OrderDeskAgent.buildData(surfaceId, "This desk needs an A2UI client. Reply 'done' to finish.")
+    } else {
+        messages = OrderDeskAgent.buildData(surfaceId, "Unknown action " + name + ".")
+    }
+}
+
+io.vantiq.ai.A2UI.sendMessages([io.vantiq.ai.A2UI.deleteSurface(surfaceId)])
+var remaining = OrderDeskAgent.pendingOrders()
+return {decisions: decisions, remaining: remaining.size()}

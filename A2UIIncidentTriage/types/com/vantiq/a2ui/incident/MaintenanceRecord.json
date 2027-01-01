@@ -1,0 +1,26 @@
+{
+  "name": "com.vantiq.a2ui.incident.MaintenanceRecord",
+  "role": "standard",
+  "naturalKey": [],
+  "properties": {
+    "assetId": {
+      "type": "String",
+      "required": true,
+      "multi": false,
+      "unique": false
+    },
+    "performedAt": {
+      "type": "DateTime",
+      "required": true,
+      "multi": false,
+      "unique": false
+    },
+    "summary": {
+      "type": "String",
+      "required": true,
+      "multi": false,
+      "unique": false
+    }
+  },
+  "indexes": []
+}

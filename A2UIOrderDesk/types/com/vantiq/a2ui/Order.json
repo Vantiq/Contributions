@@ -1,0 +1,63 @@
+{
+  "name": "com.vantiq.a2ui.Order",
+  "role": "standard",
+  "naturalKey": [
+    "orderId"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "String",
+      "required": true,
+      "unique": true,
+      "multi": false
+    },
+    "customer": {
+      "type": "String",
+      "required": true,
+      "multi": false
+    },
+    "lines": {
+      "type": "Object",
+      "required": false,
+      "multi": true
+    },
+    "total": {
+      "type": "Real",
+      "required": true,
+      "multi": false
+    },
+    "shippingMethod": {
+      "type": "String",
+      "required": false,
+      "multi": false
+    },
+    "status": {
+      "type": "String",
+      "required": true,
+      "multi": false
+    },
+    "decidedBy": {
+      "type": "String",
+      "required": false,
+      "multi": false
+    }
+  },
+  "indexes": [
+    {
+      "keys": [
+        "orderId"
+      ],
+      "options": {
+        "unique": true
+      }
+    },
+    {
+      "keys": [
+        "status"
+      ],
+      "options": {
+        "unique": false
+      }
+    }
+  ]
+}
