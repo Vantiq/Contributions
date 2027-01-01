@@ -1,0 +1,73 @@
+{
+  "name": "com.vantiq.a2ui.incident.IncidentAgent",
+  "description": "Triages substation incidents. Gathers the asset's telemetry, maintenance history, similar past incidents and the crews on shift, then asks the operator for a decision through an A2UI surface composed for that incident.",
+  "isAgent": true,
+  "active": true,
+  "replicationFactor": 1,
+  "agentExtensionConfig": {
+    "https://a2ui.org/a2a-extension/a2ui/v0.9.1": {
+      "supportedCatalogIds": [
+        "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"
+      ]
+    },
+    "https://vantiq.com/agents/requestDispatch": {
+      "algorithm": "tools"
+    },
+    "https://vantiq.com/agents/discussion": {
+      "creationDisabled": true
+    }
+  },
+  "interface": [
+    {
+      "name": "triageIncident",
+      "isAgentSkill": true,
+      "description": "Triages one incident with the operator: gathers context for the incident, composes a decision surface, waits for the operator's decision and records it. Invoke this skill for any request that mentions an incident; the incident id looks like INC-1001.",
+      "parameters": [
+        {
+          "name": "incidentId",
+          "type": "String",
+          "required": true,
+          "multi": false,
+          "description": "The id of the incident to triage, e.g. INC-1001."
+        }
+      ],
+      "returnType": {
+        "type": "Object",
+        "multi": false
+      }
+    },
+    {
+      "name": "seedPlant",
+      "isAgentSkill": false,
+      "description": "Loads sample assets, crews, history and one open incident.",
+      "parameters": [],
+      "returnType": {
+        "type": "Object",
+        "multi": false
+      }
+    },
+    {
+      "name": "simulateAnomaly",
+      "isAgentSkill": false,
+      "description": "Injects readings and opens a new incident for an asset.",
+      "parameters": [
+        {
+          "name": "assetId",
+          "type": "String",
+          "required": true,
+          "multi": false
+        },
+        {
+          "name": "faultType",
+          "type": "String",
+          "required": true,
+          "multi": false
+        }
+      ],
+      "returnType": {
+        "type": "String",
+        "multi": false
+      }
+    }
+  ]
+}

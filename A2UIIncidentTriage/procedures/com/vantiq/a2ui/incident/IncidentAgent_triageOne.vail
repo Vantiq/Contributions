@@ -1,0 +1,13 @@
+package com.vantiq.a2ui.incident
+
+// One incident: compose its decision surface, wait for the operator, record the decision and confirm it.
+PRIVATE stateless PROCEDURE IncidentAgent.triageOne(context Object Required): Object
+
+var surfaceId = "triage"
+var composed = IncidentAgent.composeSurface(surfaceId, context)
+var reply = io.vantiq.ai.A2UI.requestAction(composed.messages)
+var decision = IncidentAgent.recordDecision(context, reply, composed)
+// Replace the decision surface with a confirmation and wait for the operator to close it
+io.vantiq.ai.A2UI.requestAction(IncidentAgent.resultSurface(surfaceId, decision))
+io.vantiq.ai.A2UI.sendMessages([io.vantiq.ai.A2UI.deleteSurface("result")])
+return decision

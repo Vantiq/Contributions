@@ -1,0 +1,7 @@
+{
+  "name": "com.vantiq.a2ui.OrderDeskDriver",
+  "description": "VAIL client for the order desk agent: drives the A2UI conversation without a browser, for testing.",
+  "isAgent": false,
+  "active": true,
+  "replicationFactor": 1
+}

@@ -1,0 +1,14 @@
+{
+  "name": "com.vantiq.a2ui.OrderDesk",
+  "resources": [
+    {
+      "resourceReference": "/types/com.vantiq.a2ui.Order"
+    },
+    {
+      "resourceReference": "/services/com.vantiq.a2ui.OrderDeskAgent"
+    },
+    {
+      "resourceReference": "/services/com.vantiq.a2ui.OrderDeskDriver"
+    }
+  ]
+}

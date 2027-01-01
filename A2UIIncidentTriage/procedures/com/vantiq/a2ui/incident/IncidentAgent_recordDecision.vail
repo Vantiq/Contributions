@@ -1,0 +1,51 @@
+package com.vantiq.a2ui.incident
+
+// Interprets the operator's reply (an A2UI action, or plain text from a client that does not render A2UI),
+// stores the decision on the incident and returns a summary of it.
+PRIVATE stateless PROCEDURE IncidentAgent.recordDecision(context Object Required, reply Any Required,
+                                                          composed Object Required): Object
+
+var incident = context.incident
+var action = "approve"
+var option = context.recommended
+var crewId = null
+var overrideReason = null
+if (typeOf(reply) == "String") {
+    // Plain text: take it as the reason and keep the recommendation
+    overrideReason = reply
+} else {
+    action = reply.name
+    var ctx = reply.context == null ? {} : reply.context
+    option = IncidentAgent.firstValue(ctx.option, context.recommended)
+    crewId = IncidentAgent.firstValue(ctx.crewId, null)
+    overrideReason = ctx.overrideReason
+}
+var optionLabel = option
+for (candidate in context.options) {
+    if (candidate.value == option) {
+        optionLabel = candidate.label
+    }
+}
+var crewName = null
+for (crew in context.crewsOnShift) {
+    if (crew.crewId == crewId) {
+        crewName = crew.name
+    }
+}
+var status = action == "escalate" ? "escalated" : "approved"
+// Which validator rules the composer tripped on the way (empty when the first attempt was accepted)
+var rejectedFor = []
+for (attempt in composed.attempts) {
+    for (error in attempt.errors) {
+        rejectedFor.push(error.code)
+    }
+}
+var record = {action: action, option: option, optionLabel: optionLabel, crewId: crewId, crewName: crewName,
+              overrideReason: overrideReason, decidedAt: now(), surfaceComposedByLLM: composed.composedByLLM,
+              composeAttempts: composed.attempts.size(), composeRejectedFor: rejectedFor}
+var id = incident.incidentId
+UPDATE com.vantiq.a2ui.incident.Incident(status: status, decision: record) WHERE incidentId == id
+record.incidentId = id
+record.status = status
+record.assetName = context.asset.name
+return record

@@ -1,0 +1,55 @@
+package com.vantiq.a2ui
+
+// Drives the order desk agent the way an A2UI client would, without a browser: opens the conversation,
+// reads the surface from the input-required status message, approves the first order, asks for more orders,
+// then finishes. Returns what was seen at each step.
+stateless PROCEDURE OrderDeskDriver.run(): Object
+
+var a2ui = "https://a2ui.org/a2a-extension/a2ui/v0.9.1"
+var agentName = "com.vantiq.a2ui.OrderDeskAgent"
+var trace = {}
+
+// Open the desk: createSurface, updateComponents, updateDataModel
+var message = io.vantiq.a2a.Message.build(
+    parts: [io.vantiq.a2a.Part.buildText("Open the approval desk")],
+    metadata: {agentSkillId: "runApprovalDesk"},
+    extensions: [a2ui])
+var task = io.vantiq.ai.A2A.sendMessage(agentName, message)
+trace.openState = task.getStateValue()
+trace.openMimeType = task.status.message.parts[0].metadata.mimeType
+var uiMessages = OrderDeskDriver.surfaceOf(task)
+var createMsg = uiMessages[0]
+var componentsMsg = uiMessages[1]
+var dataMsg = uiMessages[2]
+trace.surfaceId = createMsg.createSurface.surfaceId
+trace.componentCount = componentsMsg.updateComponents.components.size()
+var model = dataMsg.updateDataModel.value
+trace.pendingAtOpen = model.orders.size()
+
+// Approve the first order with overnight shipping; later turns carry only a data model update
+var first = model.orders[0]
+var action = OrderDeskDriver.action("approve", "approveButton", {orderId: first.orderId, shippingMethod: ["overnight"]})
+task = io.vantiq.ai.A2A.sendMessage(agentName, OrderDeskDriver.reply(task, action, a2ui))
+trace.approveState = task.getStateValue()
+uiMessages = OrderDeskDriver.surfaceOf(task)
+dataMsg = uiMessages[0]
+model = dataMsg.updateDataModel.value
+trace.messageAfterApprove = model.message
+trace.pendingAfterApprove = model.orders.size()
+trace.approvedOrder = SELECT ONE * FROM com.vantiq.a2ui.Order WHERE orderId == first.orderId
+
+// Ask for more orders
+action = OrderDeskDriver.action("more", "moreButton", {})
+task = io.vantiq.ai.A2A.sendMessage(agentName, OrderDeskDriver.reply(task, action, a2ui))
+uiMessages = OrderDeskDriver.surfaceOf(task)
+dataMsg = uiMessages[0]
+model = dataMsg.updateDataModel.value
+trace.messageAfterMore = model.message
+trace.pendingAfterMore = model.orders.size()
+
+// Finish
+action = OrderDeskDriver.action("done", "doneButton", {})
+task = io.vantiq.ai.A2A.sendMessage(agentName, OrderDeskDriver.reply(task, action, a2ui))
+trace.doneState = task.getStateValue()
+trace.artifacts = task.artifacts
+return trace

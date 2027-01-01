@@ -1,0 +1,48 @@
+package com.vantiq.a2ui.incident
+
+// A fixed decision surface honoring the same contract, used when the composer cannot produce a valid one.
+PRIVATE stateless PROCEDURE IncidentAgent.fallbackSurface(surfaceId String Required,
+                                                           context Object Required): Object Array
+
+var optionChoices = []
+for (option in context.options) {
+    var label = option.recommended ? option.label + " (recommended)" : option.label
+    optionChoices.push({label: label, value: option.value})
+}
+var crewChoices = []
+var firstCrew = null
+for (crew in context.crewsOnShift) {
+    if (firstCrew == null) {
+        firstCrew = crew.crewId
+    }
+    crewChoices.push({label: crew.name + ", " + crew.distanceKm + " km", value: crew.crewId})
+}
+var components = [
+    {id: "root", component: "Column", children: ["headline", "summary", "controls", "buttons"]},
+    {id: "headline", component: "Text", variant: "h4",
+     text: context.incident.incidentId + ": " + context.incident.faultType + " on " + context.asset.name},
+    {id: "summary", component: "Text", variant: "body", text: context.incident.summary},
+    {id: "controls", component: "Column", children: ["optionPicker", "crewPicker", "reason"]},
+    {id: "optionPicker", component: "ChoicePicker", label: "Remediation", variant: "mutuallyExclusive",
+     displayStyle: "chips",
+        options: optionChoices, value: {path: "/option"}},
+    {id: "crewPicker", component: "ChoicePicker", label: "Crew", variant: "mutuallyExclusive", displayStyle: "chips",
+        options: crewChoices, value: {path: "/crewId"}},
+    {id: "reason", component: "TextField", label: "Reason if not the recommendation", variant: "longText",
+     value: {path: "/overrideReason"}},
+    {id: "buttons", component: "Row", children: ["approveButton", "escalateButton"]},
+    {id: "approveButton", component: "Button", variant: "primary", child: "approveLabel",
+        action: {event: {name: "approve", context: {option: {path: "/option"}, crewId: {path: "/crewId"},
+                                                     overrideReason: {path: "/overrideReason"}}}}},
+    {id: "approveLabel", component: "Text", text: "Approve"},
+    {id: "escalateButton", component: "Button", child: "escalateLabel",
+        action: {event: {name: "escalate", context: {option: {path: "/option"}, crewId: {path: "/crewId"},
+                                                      overrideReason: {path: "/overrideReason"}}}}},
+    {id: "escalateLabel", component: "Text", text: "Escalate"}
+]
+return [
+    io.vantiq.ai.A2UI.createSurface(surfaceId),
+    io.vantiq.ai.A2UI.updateDataModel(surfaceId, "/",
+                                      {option: [context.recommended], crewId: [firstCrew], overrideReason: ""}),
+    io.vantiq.ai.A2UI.updateComponents(surfaceId, components)
+]

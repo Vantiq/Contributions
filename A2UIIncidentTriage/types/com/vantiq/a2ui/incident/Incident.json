@@ -1,0 +1,75 @@
+{
+  "name": "com.vantiq.a2ui.incident.Incident",
+  "role": "standard",
+  "naturalKey": [
+    "incidentId"
+  ],
+  "properties": {
+    "incidentId": {
+      "type": "String",
+      "required": true,
+      "multi": false,
+      "unique": true
+    },
+    "assetId": {
+      "type": "String",
+      "required": true,
+      "multi": false,
+      "unique": false
+    },
+    "faultType": {
+      "type": "String",
+      "required": true,
+      "multi": false,
+      "unique": false
+    },
+    "detectedAt": {
+      "type": "DateTime",
+      "required": true,
+      "multi": false,
+      "unique": false
+    },
+    "summary": {
+      "type": "String",
+      "required": true,
+      "multi": false,
+      "unique": false
+    },
+    "status": {
+      "type": "String",
+      "required": true,
+      "multi": false,
+      "unique": false
+    },
+    "decision": {
+      "type": "Object",
+      "required": false,
+      "multi": false,
+      "unique": false
+    },
+    "resolution": {
+      "type": "String",
+      "required": false,
+      "multi": false,
+      "unique": false
+    }
+  },
+  "indexes": [
+    {
+      "keys": [
+        "incidentId"
+      ],
+      "options": {
+        "unique": true
+      }
+    },
+    {
+      "keys": [
+        "status"
+      ],
+      "options": {
+        "unique": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "name": "com.vantiq.a2ui.incident.Crew",
+  "role": "standard",
+  "naturalKey": [
+    "crewId"
+  ],
+  "properties": {
+    "crewId": {
+      "type": "String",
+      "required": true,
+      "multi": false,
+      "unique": true
+    },
+    "name": {
+      "type": "String",
+      "required": true,
+      "multi": false,
+      "unique": false
+    },
+    "shift": {
+      "type": "String",
+      "required": true,
+      "multi": false,
+      "unique": false
+    },
+    "distanceKm": {
+      "type": "Real",
+      "required": true,
+      "multi": false,
+      "unique": false
+    },
+    "skills": {
+      "type": "String",
+      "required": false,
+      "multi": true,
+      "unique": false
+    }
+  },
+  "indexes": [
+    {
+      "keys": [
+        "crewId"
+      ],
+      "options": {
+        "unique": true
+      }
+    }
+  ]
+}

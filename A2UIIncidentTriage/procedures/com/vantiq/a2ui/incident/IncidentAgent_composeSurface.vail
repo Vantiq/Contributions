@@ -1,0 +1,39 @@
+package com.vantiq.a2ui.incident
+
+// Asks the composer LLM for the decision surface, validates the result (A2UI structure plus the agent's own
+// contract), gives the model one chance to fix its mistakes, and falls back to a fixed surface when that fails.
+// Returns {messages, composedByLLM, attempts: [{errors}]}.
+PRIVATE stateless PROCEDURE IncidentAgent.composeSurface(surfaceId String Required, context Object Required): Object
+
+var prompt = IncidentAgent.composerPrompt(surfaceId, context)
+var attempts = []
+var messages = null
+var feedback = ""
+for (attempt in range(0, 2) until messages != null) {
+    var response = io.vantiq.ai.LLM.submitPrompt("com.vantiq.a2ui.composer", prompt + feedback)
+    var candidate = IncidentAgent.extractJson(response)
+    var errors = []
+    if (candidate == null) {
+        errors = [{code: "parse", path: "", message: "The response did not contain a JSON array."}]
+    } else {
+        errors = io.vantiq.ai.A2UI.validate(candidate, "agent")
+        var contract = IncidentAgent.contractErrors(surfaceId, candidate, context)
+        for (error in contract) {
+            errors.push(error)
+        }
+    }
+    attempts.push({errors: errors})
+    if (errors.size() == 0) {
+        messages = candidate
+    } else {
+        feedback = "\n\nYour previous answer was rejected for these reasons:\n" + stringify(errors, true) +
+            "\nReturn the complete corrected JSON array and nothing else."
+    }
+}
+var result = null
+if (messages == null) {
+    result = {messages: IncidentAgent.fallbackSurface(surfaceId, context), composedByLLM: false, attempts: attempts}
+} else {
+    result = {messages: messages, composedByLLM: true, attempts: attempts}
+}
+return result

@@ -1,0 +1,9 @@
+package com.vantiq.a2ui.incident
+
+// Wraps an A2UI client message in the A2A message that continues the given task.
+PRIVATE stateless PROCEDURE IncidentDriver.reply(task Any Required, clientMessage Object Required,
+                                                 extension String Required): Any
+
+var part = io.vantiq.a2a.Part.buildData([clientMessage], {mimeType: "application/a2ui+json"})
+return io.vantiq.a2a.Message.build(parts: [part], taskId: task.id, contextId: task.contextId,
+                                   extensions: [extension])

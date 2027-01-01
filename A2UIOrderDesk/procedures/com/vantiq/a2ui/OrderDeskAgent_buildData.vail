@@ -1,0 +1,7 @@
+package com.vantiq.a2ui
+
+// Builds the A2UI messages that refresh an existing desk surface after a decision: the whole data model is
+// replaced so the list re-renders with the remaining pending orders.
+PRIVATE stateless PROCEDURE OrderDeskAgent.buildData(surfaceId String Required, message String): Object Array
+
+return [io.vantiq.ai.A2UI.updateDataModel(surfaceId, "/", OrderDeskAgent.deskModel(message))]

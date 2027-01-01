@@ -1,0 +1,38 @@
+package com.vantiq.a2ui.incident
+
+// The hub shown when there is nothing being triaged: the reason (or the last decision), the incidents still
+// open, and buttons to triage the next one, simulate a new one, or close the session.
+PRIVATE stateless PROCEDURE IncidentAgent.noticeSurface(message String Required): Object Array
+
+var openIncidents = SELECT incidentId, assetId, faultType FROM com.vantiq.a2ui.incident.Incident
+    WHERE status == "open" ORDER BY detectedAt ASC
+var openText = "No incidents are open."
+var buttons = ["simulateButton", "closeButton"]
+if (openIncidents.size() > 0) {
+    openText = "Open incidents: "
+    var first = true
+    for (inc in openIncidents) {
+        openText = openText + (first ? "" : ", ") + inc.incidentId + " (" + inc.faultType + " on " + inc.assetId + ")"
+        first = false
+    }
+    buttons = ["nextButton", "simulateButton", "closeButton"]
+}
+var components = [
+    {id: "root", component: "Card", child: "body"},
+    {id: "body", component: "Column", children: ["title", "reason", "openList", "buttons"]},
+    {id: "title", component: "Text", variant: "h4", text: "Incident triage"},
+    {id: "reason", component: "Text", variant: "body", text: message},
+    {id: "openList", component: "Text", variant: "caption", text: openText},
+    {id: "buttons", component: "Row", children: buttons},
+    {id: "nextButton", component: "Button", variant: "primary", child: "nextLabel", action: {event: {name: "next"}}},
+    {id: "nextLabel", component: "Text", text: "Triage next open incident"},
+    {id: "simulateButton", component: "Button", child: "simulateLabel", action: {event: {name: "simulate"}}},
+    {id: "simulateLabel", component: "Text", text: "Simulate a new incident"},
+    {id: "closeButton", component: "Button", variant: "borderless", child: "closeLabel",
+     action: {event: {name: "close"}}},
+    {id: "closeLabel", component: "Text", text: "Close"}
+]
+return [
+    io.vantiq.ai.A2UI.createSurface("notice"),
+    io.vantiq.ai.A2UI.updateComponents("notice", components)
+]

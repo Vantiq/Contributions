@@ -1,0 +1,47 @@
+package com.vantiq.a2ui.incident
+
+// Pulls the JSON array out of an LLM response, tolerating prose or markdown fences around it: the first
+// bracket-balanced [...] outside of strings is parsed. Returns null when no array can be parsed.
+PRIVATE stateless PROCEDURE IncidentAgent.extractJson(response String Required): Any
+
+var text = replace(replace(response, "```json", ""), "```", "")
+var start = indexOf(text, "[")
+var end = -1
+var result = null
+if (start >= 0) {
+    var depth = 0
+    var inString = false
+    var escaped = false
+    for (i in range(start, length(text)) until end >= 0) {
+        var ch = substring(text, i, i + 1)
+        if (inString) {
+            if (escaped) {
+                escaped = false
+            } else if (ch == "\\") {
+                escaped = true
+            } else if (ch == "\"") {
+                inString = false
+            }
+        } else if (ch == "\"") {
+            inString = true
+        } else if (ch == "[") {
+            depth = depth + 1
+        } else if (ch == "]") {
+            depth = depth - 1
+            if (depth == 0) {
+                end = i
+            }
+        }
+    }
+}
+if (end > start) {
+    try {
+        var value = parse(substring(text, start, end + 1))
+        if (typeOf(value) == "List") {
+            result = value
+        }
+    } catch (error) {
+        result = null
+    }
+}
+return result

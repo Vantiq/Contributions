@@ -1,0 +1,52 @@
+package com.vantiq.a2ui.incident
+
+// The instructions given to the composer LLM: what A2UI is, the subset of the basic catalog it may use, the
+// contract the generated surface must honor so the agent can read the decision, and the incident context.
+PRIVATE stateless PROCEDURE IncidentAgent.composerPrompt(surfaceId String Required, context Object Required): String
+
+var catalog = "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"
+var lines = [
+    "You design the user interface an operator will use to decide how to handle a substation incident.",
+    "Describe the UI as A2UI v0.9 messages (https://a2ui.org): a JSON array of exactly three messages, in this order:",
+    "  1. {\"version\":\"v0.9\",\"createSurface\":{\"surfaceId\":\"" + surfaceId + "\"," +
+        "\"catalogId\":\"" + catalog + "\"}}",
+    "  2. {\"version\":\"v0.9\",\"updateDataModel\":{\"surfaceId\":\"" + surfaceId + "\",\"path\":\"/\"," +
+        "\"value\":{...initial values for every bound path...}}}",
+    "  3. {\"version\":\"v0.9\",\"updateComponents\":{\"surfaceId\":\"" + surfaceId + "\",\"components\":[...]}}",
+    "",
+    "Components are a flat list; each has an \"id\" and a \"component\" type and refers to children by id.",
+    "Exactly one component has the id \"root\".",
+    "Use only these component types and properties:",
+    "  Column {children: [ids]}   Row {children: [ids]}   Card {child: id}   Divider {}",
+    "  Text {text: string or {path}, variant: one of h3 h4 h5 body caption}",
+    "  ChoicePicker {label, variant: \"mutuallyExclusive\", displayStyle: \"chips\" or \"checkbox\",",
+    "                options: [{label, value}], value: {path}}  (its value is a list of selected values)",
+    "  TextField {label, value: {path}, variant: \"longText\" or \"shortText\"}",
+    "  Button {child: id of a Text, variant: \"primary\" or \"default\",",
+    "          action: {event: {name, context: {key: {path}}}}}",
+    "A property written as {\"path\": \"/x\"} is bound to the data model; inputs write their value to their path.",
+    "Context values in an action must be {path} bindings so the agent receives the current input values.",
+    "Do not use images, links, URLs, markdown, or any other component type. Ids must be unique.",
+    "",
+    "Contract the agent relies on:",
+    "  - The data model must contain /option (list with one value: the recommended option),",
+    "    /crewId (list with one value: the closest suitable crew) and /overrideReason (empty string).",
+    "  - A ChoicePicker bound to /option listing the remediation options, with the recommended one described as",
+    "    recommended in its label.",
+    "  - A ChoicePicker bound to /crewId listing the crews on shift (label: name, distance, skills).",
+    "  - A TextField bound to /overrideReason for the operator to explain a choice other than the recommendation.",
+    "  - Two Buttons: one with action event name \"approve\" (primary) and one with action event name \"escalate\".",
+    "    Both must carry context {\"option\": {\"path\": \"/option\"}, \"crewId\": {\"path\": \"/crewId\"},",
+    "    \"overrideReason\": {\"path\": \"/overrideReason\"}}.",
+    "",
+    "Design for a control room operator who has seconds: lead with what tripped and why it matters, show the",
+    "readings compactly, show what happened the last times this fault occurred and how it was resolved, then the",
+    "decision controls.",
+    "Group related items in Cards; use Text variants for hierarchy; keep every text under 140 characters.",
+    "",
+    "Incident context (JSON):",
+    stringify(context, true),
+    "",
+    "Return only the JSON array. No prose, no markdown fences."
+]
+return join(lines, "\n")

@@ -1,0 +1,61 @@
+package com.vantiq.a2ui.incident
+
+// Loads a small substation: three assets, their maintenance history, four crews, three resolved incidents to
+// learn from, and one open incident (INC-1001) ready to triage. Replaces whatever was there.
+stateless PROCEDURE IncidentAgent.seedPlant(): Object
+
+DELETE com.vantiq.a2ui.incident.Asset WHERE assetId != null
+DELETE com.vantiq.a2ui.incident.Reading WHERE assetId != null
+DELETE com.vantiq.a2ui.incident.MaintenanceRecord WHERE assetId != null
+DELETE com.vantiq.a2ui.incident.Crew WHERE crewId != null
+DELETE com.vantiq.a2ui.incident.Incident WHERE incidentId != null
+
+var assets = [
+    {assetId: "T-12", name: "Transformer T-12 (138/13.8 kV)", kind: "transformer", site: "Riverside substation",
+     criticality: "high"},
+    {assetId: "B-7", name: "Breaker B-7 feeder 3", kind: "breaker", site: "Riverside substation",
+     criticality: "medium"},
+    {assetId: "P-3", name: "Cooling pump P-3", kind: "pump", site: "Riverside substation", criticality: "medium"}
+]
+for (asset in assets) {
+    INSERT com.vantiq.a2ui.incident.Asset(asset)
+}
+
+var maintenance = [
+    {assetId: "T-12", performedAt: "2026-09-02T09:00:00Z",
+     summary: "Annual oil sample: moisture slightly elevated, scheduled for filtering."},
+    {assetId: "T-12", performedAt: "2026-06-14T13:30:00Z", summary: "Cooling fan bank 2 replaced after bearing noise."},
+    {assetId: "B-7", performedAt: "2026-08-20T10:00:00Z", summary: "Contact resistance test passed; SF6 topped up."},
+    {assetId: "P-3", performedAt: "2026-10-05T08:15:00Z", summary: "Impeller inspected, seal replaced."}
+]
+for (maint in maintenance) {
+    INSERT com.vantiq.a2ui.incident.MaintenanceRecord(maint)
+}
+
+var crews = [
+    {crewId: "CR-A", name: "Alvarez / Chen", shift: "day", distanceKm: 4.5, skills: ["transformer", "cooling"]},
+    {crewId: "CR-B", name: "Okafor / Lind", shift: "day", distanceKm: 18.0, skills: ["breaker", "protection"]},
+    {crewId: "CR-C", name: "Patel / Ruiz", shift: "night", distanceKm: 6.0, skills: ["transformer", "breaker"]},
+    {crewId: "CR-D", name: "Novak / Singh", shift: "day", distanceKm: 31.0, skills: ["pump", "cooling"]}
+]
+for (crew in crews) {
+    INSERT com.vantiq.a2ui.incident.Crew(crew)
+}
+
+var past = [
+    {incidentId: "INC-0921", assetId: "T-12", faultType: "overtemperature", detectedAt: "2026-07-19T15:40:00Z",
+     summary: "Top oil 96 C during heat wave with fan bank 2 degraded.", status: "resolved",
+     resolution: "Load reduced 20% and fans repaired; temperature normal within 40 minutes."},
+    {incidentId: "INC-0877", assetId: "T-12", faultType: "overtemperature", detectedAt: "2026-05-03T12:10:00Z",
+     summary: "Top oil 91 C, ambient 34 C.", status: "resolved",
+     resolution: "Monitored; cleared on its own as ambient dropped. No crew dispatched."},
+    {incidentId: "INC-0902", assetId: "B-7", faultType: "breaker-trip", detectedAt: "2026-06-28T02:05:00Z",
+     summary: "Feeder 3 tripped on overcurrent, no fault located.", status: "resolved",
+     resolution: "Remote reclose succeeded; later traced to a tree contact."}
+]
+for (incident in past) {
+    INSERT com.vantiq.a2ui.incident.Incident(incident)
+}
+
+var opened = IncidentAgent.simulateAnomaly("T-12", "overtemperature")
+return {assets: assets.size(), crews: crews.size(), pastIncidents: past.size(), openIncident: opened}

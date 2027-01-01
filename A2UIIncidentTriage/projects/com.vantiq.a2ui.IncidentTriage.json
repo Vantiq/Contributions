@@ -1,0 +1,29 @@
+{
+  "name": "com.vantiq.a2ui.IncidentTriage",
+  "resources": [
+    {
+      "resourceReference": "/types/com.vantiq.a2ui.incident.Asset"
+    },
+    {
+      "resourceReference": "/types/com.vantiq.a2ui.incident.Reading"
+    },
+    {
+      "resourceReference": "/types/com.vantiq.a2ui.incident.MaintenanceRecord"
+    },
+    {
+      "resourceReference": "/types/com.vantiq.a2ui.incident.Crew"
+    },
+    {
+      "resourceReference": "/types/com.vantiq.a2ui.incident.Incident"
+    },
+    {
+      "resourceReference": "/llms/com.vantiq.a2ui.composer"
+    },
+    {
+      "resourceReference": "/services/com.vantiq.a2ui.incident.IncidentAgent"
+    },
+    {
+      "resourceReference": "/services/com.vantiq.a2ui.incident.IncidentDriver"
+    }
+  ]
+}

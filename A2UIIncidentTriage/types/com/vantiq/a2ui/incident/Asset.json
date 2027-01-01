@@ -1,0 +1,49 @@
+{
+  "name": "com.vantiq.a2ui.incident.Asset",
+  "role": "standard",
+  "naturalKey": [
+    "assetId"
+  ],
+  "properties": {
+    "assetId": {
+      "type": "String",
+      "required": true,
+      "multi": false,
+      "unique": true
+    },
+    "name": {
+      "type": "String",
+      "required": true,
+      "multi": false,
+      "unique": false
+    },
+    "kind": {
+      "type": "String",
+      "required": true,
+      "multi": false,
+      "unique": false
+    },
+    "site": {
+      "type": "String",
+      "required": true,
+      "multi": false,
+      "unique": false
+    },
+    "criticality": {
+      "type": "String",
+      "required": true,
+      "multi": false,
+      "unique": false
+    }
+  },
+  "indexes": [
+    {
+      "keys": [
+        "assetId"
+      ],
+      "options": {
+        "unique": true
+      }
+    }
+  ]
+}

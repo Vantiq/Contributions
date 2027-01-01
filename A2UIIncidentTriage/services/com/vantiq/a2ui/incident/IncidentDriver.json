@@ -1,0 +1,7 @@
+{
+  "name": "com.vantiq.a2ui.incident.IncidentDriver",
+  "description": "VAIL client that drives a triage without a browser, for testing.",
+  "isAgent": false,
+  "active": true,
+  "replicationFactor": 1
+}

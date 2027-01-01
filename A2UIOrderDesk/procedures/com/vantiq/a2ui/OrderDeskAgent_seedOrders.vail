@@ -1,0 +1,7 @@
+package com.vantiq.a2ui
+
+// Replaces the order table with three pending orders so the desk has something to show. Not an agent skill.
+stateless PROCEDURE OrderDeskAgent.seedOrders(): Integer
+
+DELETE com.vantiq.a2ui.Order WHERE orderId != null
+return OrderDeskAgent.generateOrders(3)

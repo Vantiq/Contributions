@@ -1,0 +1,9 @@
+{
+  "name": "com.vantiq.a2ui.composer",
+  "type": "generative",
+  "modelName": "openai/gpt-5.4-mini",
+  "description": "Composes A2UI surfaces for the incident triage agent.",
+  "config": {
+    "apiKeySecret": "VANTIQ_A2A_SECRET"
+  }
+}

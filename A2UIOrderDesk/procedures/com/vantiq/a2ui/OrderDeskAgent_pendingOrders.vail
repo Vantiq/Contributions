@@ -1,0 +1,6 @@
+package com.vantiq.a2ui
+
+// The orders still waiting for a decision, oldest first.
+PRIVATE stateless PROCEDURE OrderDeskAgent.pendingOrders(): Object Array
+
+return SELECT * FROM com.vantiq.a2ui.Order WHERE status == "pending" ORDER BY orderId

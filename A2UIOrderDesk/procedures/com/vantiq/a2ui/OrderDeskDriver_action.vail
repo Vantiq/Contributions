@@ -1,0 +1,9 @@
+package com.vantiq.a2ui
+
+// An A2UI client-to-agent action message, as the renderer would build it.
+PRIVATE stateless PROCEDURE OrderDeskDriver.action(name String Required, sourceComponentId String Required,
+                                                   context Object Required): Object
+
+var stamp = now()
+return {version: "v0.9", action: {name: name, surfaceId: "desk", sourceComponentId: sourceComponentId,
+                                  timestamp: stamp.toString(), context: context}}

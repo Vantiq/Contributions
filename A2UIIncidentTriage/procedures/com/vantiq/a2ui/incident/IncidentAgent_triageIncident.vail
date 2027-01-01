@@ -1,0 +1,35 @@
+package com.vantiq.a2ui.incident
+
+// Triages incidents with the operator. Starts with the named incident when it is open; otherwise, and after
+// every decision, shows a hub surface from which the operator can triage the next open incident, simulate a
+// new one, or close the session. Invoke this skill for any request that mentions an incident; the incident id
+// looks like INC-1001.
+stateless PROCEDURE IncidentAgent.triageIncident(
+    incidentId String Required Description "The id of the incident to triage, e.g. INC-1001."
+): Object
+
+var target = incidentId
+var notice = null
+var decisions = []
+var finished = false
+// Each turn either triages the target or visits the hub. Bounded so a client that never closes cannot hold
+// the task open forever.
+for (turn in range(0, 50) until finished) {
+    var context = target == null ? null : IncidentAgent.gatherContext(target)
+    if (context != null && context.incident.status == "open") {
+        var decision = IncidentAgent.triageOne(context)
+        decisions.push(decision)
+        notice = "Decision recorded for " + decision.incidentId + ": " + decision.status + "."
+        target = null
+    } else {
+        if (target != null) {
+            notice = context == null ? "Unknown incident " + target
+                                     : "Incident " + target + " is already " + context.incident.status + "."
+        }
+        var next = IncidentAgent.offerHub(notice == null ? "Choose what to do next." : notice)
+        target = next.target
+        notice = next.notice
+        finished = next.finished
+    }
+}
+return {decisions: decisions, decided: decisions.size()}

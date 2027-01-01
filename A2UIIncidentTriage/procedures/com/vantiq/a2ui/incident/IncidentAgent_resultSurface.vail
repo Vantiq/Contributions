@@ -1,0 +1,31 @@
+package com.vantiq.a2ui.incident
+
+// A fixed confirmation surface shown after the decision: removes the decision surface and tells the operator
+// what was recorded. A single Close button ends the session.
+PRIVATE stateless PROCEDURE IncidentAgent.resultSurface(triageSurfaceId String Required,
+                                                         decision Object Required): Object Array
+
+var crewText = decision.crewName == null ? "No crew assigned" : "Crew: " + decision.crewName
+var hasReason = decision.overrideReason != null && decision.overrideReason != ""
+var reasonText = hasReason ? "Reason: " + decision.overrideReason : ""
+var composedText = decision.surfaceComposedByLLM
+    ? "Decision surface composed by the LLM (" + decision.composeAttempts + " attempt(s))."
+    : "Decision surface: fixed fallback (the composer's output failed validation)."
+var components = [
+    {id: "root", component: "Card", child: "body"},
+    {id: "body", component: "Column",
+     children: ["title", "what", "crew", "reason", "divider", "composed", "closeButton"]},
+    {id: "title", component: "Text", variant: "h4", text: decision.incidentId + " " + decision.status},
+    {id: "what", component: "Text", variant: "body", text: decision.optionLabel},
+    {id: "crew", component: "Text", variant: "body", text: crewText},
+    {id: "reason", component: "Text", variant: "body", text: reasonText},
+    {id: "divider", component: "Divider"},
+    {id: "composed", component: "Text", variant: "caption", text: composedText},
+    {id: "closeButton", component: "Button", variant: "primary", child: "closeLabel", action: {event: {name: "close"}}},
+    {id: "closeLabel", component: "Text", text: "Close"}
+]
+return [
+    io.vantiq.ai.A2UI.deleteSurface(triageSurfaceId),
+    io.vantiq.ai.A2UI.createSurface("result"),
+    io.vantiq.ai.A2UI.updateComponents("result", components)
+]

@@ -1,0 +1,5 @@
+package com.vantiq.a2ui
+
+// The A2UI messages carried by a task's input-required status message.
+PRIVATE stateless PROCEDURE OrderDeskDriver.surfaceOf(task Any Required): Object Array
+return task.status.message.parts[0].data
